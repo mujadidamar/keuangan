@@ -640,15 +640,21 @@ async function uDel(id) {
 }
 const openU = () => openK('Piutang');
 function openAdj() {
-  A = { kt: localStorage.kt || 'Taktis' };
-  sheetUI('Sesuaikan saldo', `<p class="mu">Masukkan saldo asli di m-banking atau e-wallet (gabungan semua). Selisihnya dicatat otomatis sebagai biaya admin bank, supaya saldo di aplikasi sama dengan bank.</p>
-  <div class="glass" style="box-shadow:none;background:var(--al)"><small>Saldo keseluruhan di aplikasi</small><b>${rp(totalSaldo())}</b></div>
-  <input id="aj" inputmode="numeric" placeholder="Rp 0 (saldo asli)" oninput="this.value=dots(this.value);adjP()" style="font-size:26px;font-weight:700;text-align:center"><p id="ajp" class="mu" style="text-align:center"></p>
-  <label>Dibebankan ke kantong</label>${chipsOf('kt', A)}`,
+  A = { kt: KB3.includes(localStorage.kt) ? localStorage.kt : 'Tabungan' };
+  sheetUI('Sesuaikan saldo', `<p class="mu">Pilih kantongnya, lalu masukkan saldo asli kantong itu di m-banking atau e-wallet. Selisihnya dicatat otomatis sebagai biaya admin bank di kantong tersebut, supaya saldonya sama dengan bank.</p>
+  <label>Kantong yang disesuaikan</label><div class="chips">${KB3.map(c => `<button class="chip ${A.kt == c ? 'on' : ''}" data-v="${c}" onclick="adjPick(this)">${em(c)} ${KS[c]}${lg(c, .75)}</button>`).join('')}</div>
+  <div class="glass" style="box-shadow:none;background:var(--al)"><small id="ajl"></small><b id="ajb"></b></div>
+  <input id="aj" inputmode="numeric" placeholder="Rp 0 (saldo asli)" oninput="this.value=dots(this.value);adjP()" style="font-size:26px;font-weight:700;text-align:center"><p id="ajp" class="mu" style="text-align:center"></p>`,
   `<button class="btn" id="sv" onclick="doAdj()">Catat penyesuaian</button>`);
+  adjP();
 }
-const adjD = () => +($('#aj').value || '0').replace(/\./g, '') - totalSaldo();
-function adjP() { const d = adjD(); $('#ajp').textContent = !$('#aj').value ? '' : d == 0 ? 'Saldo sudah sama.' : d < 0 ? `Selisih −${rp(-d)} → dicatat sebagai Biaya Admin Bank` : `Selisih +${rp(d)} → dicatat sebagai pemasukan Bunga Bank`; }
+function adjPick(el) { A.kt = el.dataset.v; el.parentNode.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b == el)); pop(el); adjP(); }
+const adjD = () => +($('#aj').value || '0').replace(/\./g, '') - kb(A.kt);
+function adjP() {
+  if (!$('#ajl')) return;
+  $('#ajl').textContent = 'Saldo ' + KN(A.kt) + ' di aplikasi'; $('#ajb').textContent = rp(kb(A.kt));
+  const d = adjD(); $('#ajp').textContent = !$('#aj').value ? '' : d == 0 ? 'Saldo sudah sama.' : d < 0 ? `Selisih −${rp(-d)} → dicatat sebagai Biaya Admin Bank` : `Selisih +${rp(d)} → dicatat sebagai pemasukan Bunga Bank`;
+}
 async function doAdj() {
   if (!$('#aj').value) return toast('Isi saldo asli dulu', 0);
   const d = adjD(); if (!d) return toast('Saldo sudah sama, tidak perlu penyesuaian');
